@@ -1,0 +1,29 @@
+{
+  "name": "nc-php",
+  "version": "0.2.4",
+  "description": "Nightcrew PHP (thin) — a stack extension for the `nightcrew` core pipeline. Ships the PHP adapter for the mine-verify-cover method: Infection (the PHP mutation standard) driving PHPUnit 12 inside a Docker toolchain (php:8.4-cli + PCOV + composer), a workspace-copy isolation that never touches the consuming repo, the Infection-json → Stryker-schema translation seam, native-fs container execution, and the eris property-test style. Generated tests land Pest-compatible. Reuses nightcrew's agents, rules and commands — install ALONGSIDE nightcrew, not instead of it.",
+  "author": {
+    "name": "ldumit"
+  },
+  "keywords": [
+    "agents",
+    "pipeline",
+    "php",
+    "laravel",
+    "mutation-testing",
+    "mine-verify-cover",
+    "infection",
+    "phpunit",
+    "pest",
+    "pcov",
+    "eris",
+    "skills",
+    "extension"
+  ],
+  "dependencies": [
+    "nightcrew"
+  ],
+  "displayName": "Nightcrew PHP",
+  "license": "MIT",
+  "icon": "./.claude-plugin/icon.png"
+}

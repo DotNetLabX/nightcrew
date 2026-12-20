@@ -1,0 +1,27 @@
+{
+  "name": "nc",
+  "version": "2.4.199",
+  "description": "Nightcrew core — a stack-agnostic multi-agent team pipeline (architect, developer, reviewer, PO, critic, learner, team-lead, solo) with always-on rules, persona commands, process skills, and role enforcement.",
+  "author": {
+    "name": "ldumit"
+  },
+  "keywords": [
+    "agents",
+    "pipeline",
+    "team",
+    "workflow",
+    "code-review",
+    "planning"
+  ],
+  "userConfig": {
+    "token_audit": {
+      "type": "boolean",
+      "title": "Audit trail (tool calls + token consumption)",
+      "description": "When on, the audit-logger records a per-session tool-call trace (.claude/audit/{session}.log — agent, tool, file/command detail) and per-agent token usage (.claude/audit/token-usage.jsonl). Add .claude/audit/ to your .gitignore. Default off — truly zero work when disabled (no files, no directories).",
+      "default": false
+    }
+  },
+  "displayName": "Nightcrew",
+  "license": "MIT",
+  "icon": "./.claude-plugin/icon.png"
+}

@@ -1,0 +1,5 @@
+# Nightcrew — prompts for another session
+
+**Prompts for another session.** A prompt you give the owner to paste into another session or repo sits in a plain three-backtick code block, the one form the owner's screen colors, under one line naming the session or repo it is for; past 40 lines, or where it would hold a code block of its own, write it to a file and put the file's path or link under that line instead. It holds the goal and why, in a sentence or two; where to work; what to read first, as paths, never a recap; only the facts the receiver cannot find, each with the date it was checked; what is still open, and where its notes are; what the owner wants asked; and "investigate first; change only what is needed". Where the job has them, use the labels "Done when" (the test for finished), "Hard rules" (limits on the result or how the receiver works) apart from "Best effort" (targets), and "Defaults" (for missing inputs). The receiver stops on a missing mandatory input. Leave out what the repo holds and any solution detail.
+
+END-OF-PROMPT-FORM marker: PROMPT-FORM-ENVELOPE-COMPLETE

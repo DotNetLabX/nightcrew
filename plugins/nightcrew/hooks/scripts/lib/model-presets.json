@@ -1,0 +1,145 @@
+{
+  "families": [
+    { "name": "fable", "cost": "high", "checker": true },
+    { "name": "opus", "cost": "high", "checker": true },
+    { "name": "sonnet", "cost": "medium", "checker": true },
+    { "name": "haiku", "cost": "low", "checker": false }
+  ],
+  "codexFamilies": ["astra", "sol", "terra", "luna"],
+  "ranking": ["fable", "opus", "sonnet"],
+  "standardRetry": { "Explore": "sonnet", "general-purpose": "sonnet", "Plan": "sonnet" },
+  "presets": {
+    "standard": {
+      "claudeFamilies": ["sonnet", "opus"],
+      "authors": {
+        "architect": { "model": "as today", "need": 9, "why": "planning a feature" },
+        "po": { "model": "as today", "need": 9, "why": "writing a spec" },
+        "developer": { "model": "as today", "need": 8, "why": "building code" },
+        "solo": { "model": "as today", "need": 7, "why": "a small fix" },
+        "team-lead": { "model": "as today", "need": 6, "why": "running the pipeline" },
+        "learner": { "model": "as today", "need": 6, "why": "turning lessons into rules" }
+      },
+      "readers": {
+        "critic": { "model": "as today", "need": 9, "why": "spec or plan review, main reader" },
+        "reviewer": { "model": "as today", "need": 9, "why": "code review, main reader" }
+      },
+      "types": {
+        "Explore": { "model": "as today", "need": 2, "why": "finding where code lives" },
+        "general-purpose": { "model": "as today", "need": 7, "why": "review and verify passes" },
+        "Plan": { "model": "as today", "need": 5, "why": "design option sketches" }
+      },
+      "otherAgents": "as today",
+      "secondReader": { "default": "sonnet", "besidePrimary": { "sonnet": "opus" }, "need": 7, "why": "second reader on reviews" },
+      "jobs": {
+        "discovery": { "model": "sonnet", "effort": null, "codexFallback": { "model": "sonnet", "effort": "medium" }, "need": 2, "why": "finding where code lives" },
+        "audit": { "model": "sonnet", "effort": null, "codexFallback": { "model": "sonnet", "effort": "high" }, "need": 7, "why": "re-checking rules against code" },
+        "general": { "model": "sonnet", "effort": null, "codexFallback": { "model": "sonnet", "effort": "high" }, "need": 8, "why": "investigating a bug across code" },
+        "doneCheck": { "model": "as today", "need": 7, "why": "the done check" }
+      },
+      "refusedReader": null,
+      "effort": { "scope": "reader seats", "byFamily": { "sonnet": "high", "opus": "xhigh", "fable": "xhigh" } },
+      "lightLaneFloor": "low",
+      "gearEffortFamily": "sonnet",
+      "pairs": [["codex", "sonnet"], ["sonnet", "opus"], ["opus", "sonnet"]],
+      "substitute": { "fable": "opus" },
+      "fallback": {
+        "early": { "freshFrom": 2 },
+        "late": { "neverSpend": ["fable"], "freshFrom": 2 }
+      },
+      "authorModel": { "model": "opus", "effort": "high" },
+      "neverSuggested": ["fable"]
+    },
+    "fable": {
+      "claudeFamilies": ["fable", "opus"],
+      "authors": {
+        "architect": { "model": "fable", "effort": "medium", "need": 9, "why": "planning a feature" },
+        "po": { "model": "fable", "effort": "medium", "need": 9, "why": "writing a spec" },
+        "developer": { "model": "opus", "effort": "high", "need": 8, "why": "building code" },
+        "solo": { "model": "opus", "effort": "high", "need": 7, "why": "a small fix" },
+        "team-lead": { "model": "opus", "effort": "high", "need": 6, "why": "running the pipeline" },
+        "learner": { "model": "fable", "effort": "medium", "need": 6, "why": "turning lessons into rules" }
+      },
+      "readers": {
+        "critic": { "model": "fable", "effort": "medium", "need": 9, "why": "spec or plan review, main reader" },
+        "reviewer": { "model": "fable", "effort": "medium", "need": 9, "why": "code review, main reader" }
+      },
+      "types": {
+        "Explore": { "model": "sonnet", "effort": "medium", "need": 2, "why": "finding where code lives" },
+        "general-purpose": { "model": "sonnet", "effort": "high", "need": 7, "why": "review and verify passes" },
+        "Plan": { "model": "sonnet", "effort": "medium", "need": 5, "why": "design option sketches" }
+      },
+      "otherAgents": "as today",
+      "secondReader": { "default": "fable", "besidePrimary": { "fable": "opus" }, "need": 7, "why": "second reader on reviews" },
+      "jobs": {
+        "discovery": { "model": "sonnet", "effort": "medium", "codexFallback": { "model": "sonnet", "effort": "medium" }, "need": 2, "why": "finding where code lives" },
+        "audit": { "model": "fable", "effort": "medium", "codexFallback": { "model": "fable", "effort": "medium" }, "need": 7, "why": "re-checking rules against code" },
+        "general": { "model": "sonnet", "effort": "high", "codexFallback": { "model": "sonnet", "effort": "high" }, "need": 8, "why": "investigating a bug across code" },
+        "doneCheck": { "model": "opus", "effort": "high", "need": 7, "why": "the done check" }
+      },
+      "refusedReader": "sonnet",
+      "effort": { "scope": "a spawn naming its own model", "byFamily": { "fable": "medium", "opus": "high", "sonnet": "high" } },
+      "lightLaneFloor": "medium",
+      "gearEffortFamily": null,
+      "pairs": [["codex", "fable"], ["opus", "fable"], ["fable", "opus"]],
+      "substitute": { "sonnet": "fable" },
+      "fallback": {
+        "early": { "freshFrom": 2 },
+        "late": { "neverSpend": [], "freshFrom": 2 }
+      },
+      "neverSuggested": ["sonnet"]
+    },
+    "speed": {
+      "claudeFamilies": ["sonnet", "opus"],
+      "authors": {
+        "architect": { "model": "as today", "need": 9, "why": "planning a feature" },
+        "po": { "model": "as today", "need": 9, "why": "writing a spec" },
+        "developer": { "model": "as today", "need": 8, "why": "building code" },
+        "solo": { "model": "as today", "need": 7, "why": "a small fix" },
+        "team-lead": { "model": "as today", "need": 6, "why": "running the pipeline" },
+        "learner": { "model": "as today", "need": 6, "why": "turning lessons into rules" }
+      },
+      "readers": {
+        "critic": { "model": "as today", "need": 9, "why": "spec or plan review, main reader" },
+        "reviewer": { "model": "as today", "need": 9, "why": "code review, main reader" }
+      },
+      "types": {
+        "Explore": { "model": "as today", "need": 2, "why": "finding where code lives" },
+        "general-purpose": { "model": "as today", "need": 7, "why": "review and verify passes" },
+        "Plan": { "model": "as today", "need": 5, "why": "design option sketches" }
+      },
+      "otherAgents": "as today",
+      "secondReader": { "default": "opus", "besidePrimary": { "opus": "sonnet" }, "need": 7, "why": "second reader on reviews" },
+      "jobs": {
+        "discovery": { "model": "sonnet", "effort": null, "codexFallback": { "model": "sonnet", "effort": "medium" }, "need": 2, "why": "finding where code lives" },
+        "audit": { "model": "sonnet", "effort": null, "codexFallback": { "model": "sonnet", "effort": "high" }, "need": 7, "why": "re-checking rules against code" },
+        "general": { "model": "sonnet", "effort": null, "codexFallback": { "model": "sonnet", "effort": "high" }, "need": 8, "why": "investigating a bug across code" },
+        "doneCheck": { "model": "as today", "need": 7, "why": "the done check" }
+      },
+      "refusedReader": null,
+      "effort": { "scope": "a spawn naming its own model", "byFamily": { "opus": "high", "sonnet": "high" } },
+      "lightLaneFloor": "low",
+      "gearEffortFamily": null,
+      "pairs": [["codex", "opus"], ["sonnet", "opus"], ["opus", "sonnet"]],
+      "substitute": { "fable": "opus" },
+      "fallback": {
+        "early": { "freshFrom": 2 },
+        "late": { "neverSpend": ["fable"], "freshFrom": 2 }
+      },
+      "authorModel": { "model": "opus", "effort": "high" },
+      "neverSuggested": ["fable"],
+      "seats": {
+        "developer": { "model": "codex", "effort": "xhigh", "codexModel": "sol" },
+        "solo": { "model": "codex", "effort": "xhigh", "codexModel": "sol" }
+      },
+      "lists": {
+        "review": [{ "model": "astra", "effort": "xhigh" }, { "model": "sol", "effort": "xhigh" }, { "model": "opus", "effort": "high" }, { "model": "sonnet", "effort": "high" }],
+        "doneCheck": [{ "model": "astra", "effort": "xhigh" }, { "model": "sol", "effort": "xhigh" }, { "model": "opus", "effort": "high" }, { "model": "sonnet", "effort": "high" }],
+        "panel": [{ "model": "astra", "effort": "xhigh" }, { "model": "sol", "effort": "xhigh" }, { "model": "opus", "effort": "high" }, { "model": "sonnet", "effort": "high" }],
+        "research": [{ "model": "sol", "effort": "xhigh" }, { "model": "opus", "effort": "high" }, { "model": "sonnet", "effort": "high" }],
+        "general": [{ "model": "sol", "effort": "xhigh" }, { "model": "sonnet", "effort": "high" }],
+        "audit": [{ "model": "sol", "effort": "xhigh" }, { "model": "sonnet", "effort": "high" }],
+        "discovery": [{ "model": "terra", "effort": "medium" }, { "model": "sonnet", "effort": "medium" }]
+      }
+    }
+  }
+}

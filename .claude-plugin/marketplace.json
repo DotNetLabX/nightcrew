@@ -1,0 +1,40 @@
+{
+  "name": "nightcrew",
+  "owner": {
+    "name": "ldumit"
+  },
+  "metadata": {
+    "description": "Nightcrew — a multi-agent team pipeline for Claude Code.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "nightcrew",
+      "source": "./plugins/nightcrew"
+    },
+    {
+      "name": "nightcrew-dotnet",
+      "source": "./plugins/nightcrew-dotnet"
+    },
+    {
+      "name": "nightcrew-flutter",
+      "source": "./plugins/nightcrew-flutter"
+    },
+    {
+      "name": "nightcrew-cpp",
+      "source": "./plugins/nightcrew-cpp"
+    },
+    {
+      "name": "nightcrew-php",
+      "source": "./plugins/nightcrew-php"
+    },
+    {
+      "name": "nightcrew-vue",
+      "source": "./plugins/nightcrew-vue"
+    },
+    {
+      "name": "nightcrew-channels",
+      "source": "./plugins/nightcrew-channels"
+    }
+  ]
+}
