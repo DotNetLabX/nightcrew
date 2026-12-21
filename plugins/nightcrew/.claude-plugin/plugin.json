@@ -1,6 +1,6 @@
 {
   "name": "nc",
-  "version": "2.4.199",
+  "version": "2.4.201",
   "description": "Nightcrew core — a stack-agnostic multi-agent team pipeline (architect, developer, reviewer, PO, critic, learner, team-lead, solo) with always-on rules, persona commands, process skills, and role enforcement.",
   "author": {
     "name": "ldumit"

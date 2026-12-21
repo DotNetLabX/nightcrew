@@ -67,14 +67,12 @@ const { readSessionPersona } = require('./lib/read-session-persona');
 const { isScratchPath, isMemoryPath } = require('./lib/is-code-file');
 const { isSafeId } = require('./lib/safe-id');
 const { commandPrefix } = require('./lib/plugin-names');
+const { namesCodexChange, changesCodexAnswer } = require('./lib/codex-answer');
 
 const STAMP_DIR_REL = path.join('.claude', 'approval-scope');
 const TTL_MS = 16 * 60 * 60 * 1000; // the personas TTL — register-persona.js owns the number
 const FILE_TOOLS = /^(Write|Edit|MultiEdit|NotebookEdit)$/;
 const SHELL_TOOLS = /^(Bash|PowerShell)$/;
-const CODEX_SWITCH_RE = /(?:^|[^\w-])codex-switch(?:\.js)?\b/i;
-const CODEX_PROFILE_RE = /\buseCodex\b/i;
-const CODEX_TARGET_RE = /\bprofile\.json\b|\bwriteProfile\b/i;
 
 // Anchored on the git invocation and tolerant of interposed git GLOBAL flags (`git --no-pager add`),
 // which match only flag-shaped tokens and never a subcommand — the badBash house style.
@@ -87,7 +85,7 @@ const GIT_VERB_RE = /\bgit\s+(?:-{1,2}[\w-]+(?:=\S+)?\s+)*(add|commit)\b([^&|;]*
 function needsInspection(data, stampExists) {
   const tool = String((data && data.tool_name) || '');
   const ti = (data && data.tool_input) || {};
-  if (SHELL_TOOLS.test(tool)) return isSpawned(data) || GIT_VERB_RE.test(String(ti.command || '').toLowerCase()) || namesCodexChange(ti.command);
+  if (SHELL_TOOLS.test(tool)) return isSpawned(data) || GIT_VERB_RE.test(String(ti.command || '').toLowerCase()) || namesCodexChange(ti.command, tool);
   if (FILE_TOOLS.test(tool)) return Boolean(stampExists) || isConsentFile(ti, process.env.CLAUDE_PROJECT_DIR || data.cwd || process.cwd());
   return false;
 }
@@ -232,27 +230,6 @@ function refusesGitWrite(data, root) {
   }
 }
 
-function namesCodexChange(command) {
-  const text = String(command || '');
-  return (CODEX_SWITCH_RE.test(text) && /\b(?:on|off)\b/i.test(text)) ||
-    (CODEX_PROFILE_RE.test(text) && CODEX_TARGET_RE.test(text));
-}
-
-function changesCodexAnswer(command) {
-  if (!namesCodexChange(command)) return false;
-  const { commandsOf, exeName } = require('./lib/shell-words');
-  const { readHeredocs } = require('./lib/heredocs');
-  const text = readHeredocs(String(command)).lines.join('\n');
-  if (/>/.test(text.replace(/"[^"]*"|'[^']*'/g, ''))) return true;
-  return commandsOf(text, { shellSyntax: true }).some(([exe, ...args]) => {
-    const name = exeName(exe);
-    if (name === 'node' || name === 'nodejs') return !['--check', '--test', '-c'].includes(args[0]);
-    if (name === 'sed') return args.some((a) => /^--in-place(?:=|$)|^-[a-z]*i/i.test(a));
-    if (name === 'find') return args.some((a) => /^-(?:delete|fprint|fprintf|fls)$/.test(a));
-    return !/^(?:git|grep|rg|cat|head|tail|ls|wc|diff|get-content|select-string|get-childitem|cd|pushd|popd|echo|printf|pwd|true|set-location)$/.test(name);
-  });
-}
-
 function isConsentFile(ti, root = process.cwd()) {
   const fp = String(ti.file_path || '');
   if (!/\bprofile\.json$/i.test(fp)) return false;
@@ -307,7 +284,8 @@ function main(input) {
     return deny(GIT_WRITE_REASON);
   }
 
-  if ((SHELL_TOOLS.test(tool) && changesCodexAnswer(ti.command)) ||
+  // [prohibition-gate BR-100]
+  if ((SHELL_TOOLS.test(tool) && changesCodexAnswer(ti.command, tool)) ||
       (/^(Write|Edit|MultiEdit)$/.test(tool) && isConsentFile(ti, root) && changesProfileAnswer(tool, ti))) {
     return deny(`Only the person using this profile may change its Codex answer. Ask them to type /${commandPrefix}codex on or /${commandPrefix}codex off.`);
   }

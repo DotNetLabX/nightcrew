@@ -135,7 +135,7 @@ The done check writes `docs/specs/{slug}/delivery/done-check.md`; the code revie
 *Status: COMPLETE — architect, {date}*
 ```
 
-**Fix list (coordinator writes, in `review.md`):** the coordinator opens one section per round when the round opens (→ agents-workflow.md § Fix rounds), after the primary's Step-2 section. Every item is a numbered list row — never a `### [SEVERITY]` heading, which the verdict-integrity gate reads as an open finding — naming its source or sources (`done check`, `rule check`, `reviewer`, `second reader`, `Codex`); an item several readers reported is listed once. Failed steps first, then process slips, then the rule check's `code wrong` rulings (`team-lead.md` § Close Gate, item 1), then review findings. A `code wrong` row is always in and carries no level; it makes no follow-up review due by itself, since the rule check's delta before the summary re-verifies the rows whose cited files the round changed. The `Bar:` line under the heading names the round's bar and its always-fix line, both read off the round table (→ agents-workflow.md § Fix rounds): only the items that reach the bar are numbered above the follow-up line, and a finding between the two lines is the developer's to weigh. Where readers disagree on a finding's level, its row carries the settlement in the level brackets with a one-line reason — `[MEDIUM — contested LOW/MEDIUM: {reason}]`. The in-bar rows close with the **follow-up line**, the one place both pipelines decide whether a follow-up review is owed:
+**Fix list (coordinator writes, in `review.md`):** the coordinator opens one section per round when the round opens (→ agents-workflow.md § Fix rounds), after the primary's Step-2 section. Every item is a numbered list row — never a `### [SEVERITY]` heading, which the verdict-integrity gate reads as an open finding — naming its source or sources (`done check`, `rule check`, `reviewer`, `second reader`, `Codex`); an item several readers reported is listed once. Failed steps first, then process slips, then the rule check's `code wrong` rulings (`team-lead.md` § Close Gate, item 1), then review findings. A `code wrong` row is always in and carries no level; it makes no follow-up review due by itself, since the rule check's re-check before the summary reads every `code wrong` row again. The `Bar:` line under the heading names the round's bar and its always-fix line, both read off the round table (→ agents-workflow.md § Fix rounds): only the items that reach the bar are numbered above the follow-up line, and a finding between the two lines is the developer's to weigh. Where readers disagree on a finding's level, its row carries the settlement in the level brackets with a one-line reason — `[MEDIUM — contested LOW/MEDIUM: {reason}]`. The in-bar rows close with the **follow-up line**, the one place both pipelines decide whether a follow-up review is owed:
 
 ```
 ## Step 2 — Fix list, cycle {N}
@@ -187,7 +187,7 @@ Covers: the round's changes; steps built or redone: {list | none}.
 {findings, evidence and footer in the Code Review layout below}
 ```
 
-**A round-less follow-up.** A follow-up review that no fix round preceded — a solo fix, or a hand-up developer's work, made after the first review started — is dispatched `Re-review after fixes. Solo fix {n}. Covers: …` (or `… Hand-up {n}. Covers: …`) and appended — by the reviewer or, on the Codex pair, the dispatching session — as `## Step 2 — Re-review (solo fix {n})` (or `## Step 2 — Re-review (hand-up {n})`) in the same layout. It is never counted as a fix cycle; the cycle form stays for every fix round. A solo fix made for a red at the close's runs — or a hand-up after it — takes no follow-up review: the re-run decides, and `summary.md` Notes lists the fix as fixed at the close run, not reviewed.
+**A round-less follow-up.** A follow-up review that no fix round preceded — a solo fix, or a hand-up developer's work, made after the first review started — is dispatched `Re-review after fixes. Solo fix {n}. Covers: …` (or `… Hand-up {n}. Covers: …`) and appended — by the reviewer or, on the Codex pair, the dispatching session — as `## Step 2 — Re-review (solo fix {n})` (or `## Step 2 — Re-review (hand-up {n})`) in the same layout. It is never counted as a fix cycle; the cycle form stays for every fix round. A solo fix made for a red at the close's runs — or a hand-up after it — takes no follow-up review: the re-run decides, and `summary.md` Notes lists the fix as fixed at the close run, not reviewed. One made for a `code wrong` rule with no round open takes none either: the rule check's next re-check decides, and Notes lists it as fixed at the rule check, not reviewed.
 
 `## Step 2 — Code Review` is the first review and is never rewritten.
 
@@ -213,6 +213,7 @@ Covers: the round's changes; steps built or redone: {list | none}.
 **Issue:** What's wrong
 **Fix:** Specific suggestion
 **Confidence:** NN/100
+**Rule now false:** {area}/{unit} {row id} — {why}; only where the change makes an approved register row false, in this form: the rule check reads it
 
 ## Positive Observations
 - [What was done well]

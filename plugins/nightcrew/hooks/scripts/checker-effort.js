@@ -1,39 +1,17 @@
 #!/usr/bin/env node
 /**
- * Nightcrew PreToolUse(Agent|Task) model-preset hook. Synchronous, and it never blocks. (The file keeps its
- * first job's name, filling the checker seats' effort, so its registration stays as it is.)
+ * Nightcrew PreToolUse(Agent|Task) model-preset hook. Sends back a spawn that needs a preset model or
+ * effort, asking the spawner to supply the missing values. Explicit values take precedence.
  *
- * It fills a spawn's `model` and `effort` from the model preset in force for the session — the repo's,
- * else the profile's, else the default — read through lib/model-presets.js, whose table is the one home
- * of every model choice (shown to readers in `rules/on-demand/pipeline-guardrails.md` § Model presets).
- * Where it fills anything it returns the call's whole input with the field added, as `updatedInput`.
- * A spawn's own `model` or `effort` is never replaced, because this hook cannot see why it was chosen
- * (the light lane's lowered level, an owner's direction, the pairing check's reader).
+ * The preset and gear resolution use lib/model-presets.js and lib/gears.js. Standard and Speed
+ * cover the reader seats; a preset that supplies a seat's model also covers that seat's effort.
+ * A learner or solo session never takes a gear, whatever context survives.
  *
- * WHICH SPAWNS. An agent of any plugin in the family (identified by its command prefix), the core agents' bare names,
- * and the built-in helper types the table names. Under a preset that fills every matched spawn, each one
- * with no `model` whose seat the preset names gets that seat's model and, with no `effort`, the seat's own
- * effort; a spawn that names its own model and no effort gets the preset's effort for that model's family.
- * A seat the preset leaves `as today`, another plugin's agent among them, is left to its agent file.
- * Standard and Speed fill effort at the critic and reviewer seats from the call's `model` or the
- * agent file's `model:`. A model named in a Speed spawn takes its effort from the review list where
- * it has an entry, then from the preset's effort row.
+ * Per-spawn effort is available since Claude Code 2.1.292. A readable older session record
+ * suppresses that field; an unavailable version uses the current tool's fields.
+ * A consuming repo's same-named project agent or an environment-forced model is not detected.
  *
- * UNDER A GEAR, Standard's reader family takes the gear's reader effort (row 5 of
- * lib/gears-shipped.json) in place of the table, read through lib/gears.js for the spawning session's
- * active gear context — pending or fixed, so a spec review is covered. `as today` and no context keep the
- * table. A learner or solo session never takes a gear, whatever context survives.
- *
- * NEVER A permissionDecision. An `allow` from a hook would skip the user's permission rules for every
- * spawn; the `updatedInput` reaches the spawn without one (probed on Claude Code 2.1.302 for `effort`,
- * and on 2.1.322 for `model`).
- *
- * NEEDS CLAUDE CODE 2.1.292 OR LATER for the per-spawn `effort`; an older version ignores the field and
- * the agent file's `effort` applies. The version is not checked here. A consuming repo's same-named
- * project agent, or a subagent model the environment forces, is not detected.
- *
- * FAIL OPEN. A tool other than Agent or Task, a type the presets do not cover, a model family outside
- * the table, and every read or parse error: no output, exit 0 — the agent file decides.
+ * Exit 0: a deny with the missing values, or silence on a complete, unmatched or unreadable call.
  */
 const fs = require('fs');
 const path = require('path');
@@ -47,6 +25,7 @@ try { mp = require('./lib/model-presets'); } catch { mp = null; }
 const EFFORT_BY_FAMILY = mp ? { ...mp.table().presets[DEFAULT_PRESET].effort.byFamily } : {};
 const FAMILY_RE = mp ? mp.familyPattern() : /(?!)/;
 const TOOLS = ['Agent', 'Task'];
+const AGENT_EFFORTS = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
 const GEAR_EXEMPT_ROLES = new Set(['learner', 'solo']);
 
 function family(value) {
@@ -86,8 +65,22 @@ function gearEffort(data) {
   } catch { return null; }
 }
 
-/** The input with `model` and/or `effort` added, or null where the hook leaves the call alone. */
-function updatedInputFor(data) {
+function supportsEffort(data) {
+  if (!data.transcript_path) return true;
+  const { tailLines } = require('./lib/critique-verdict');
+  const lines = tailLines(data.transcript_path, undefined, { keepCompleteFirstLine: true }) || [];
+  for (let i = lines.length - 1; i >= 0; i--) {
+    let record;
+    try { record = JSON.parse(lines[i]); } catch { continue; }
+    const version = typeof record?.version === 'string' && record.version.match(/^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/);
+    if (!version) continue;
+    const [, major, minor, patch] = version.map(Number);
+    return major > 2 || (major === 2 && (minor > 1 || (minor === 1 && patch >= 292)));
+  }
+  return true;
+}
+
+function missingValuesFor(data) {
   if (!mp || !data || typeof data !== 'object' || !TOOLS.includes(data.tool_name)) return null;
   const input = data.tool_input;
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
@@ -100,7 +93,7 @@ function updatedInputFor(data) {
   const fill = mp.seatFor(preset, { agentType: type });
   const reader = kind === 'readers';
   if (!fill && !reader) return null;
-  const out = { ...input };
+  const out = {};
   let model = hasValue(given) ? given : null;
   let seatEffort = null;
   if (!model && fill) { model = fill.model; out.model = model; seatEffort = fill.effort; }
@@ -114,22 +107,29 @@ function updatedInputFor(data) {
     const listEffort = reader && hasValue(given) && lists?.review.find((entry) => entry.model === f)?.effort;
     const effort = seatEffort || listEffort || (reader && gearFamily && f === gearFamily && gearEffort(data))
       || mp.effortFor(preset, f, { seat: reader });
-    if (effort) out.effort = effort;
+    if (AGENT_EFFORTS.has(effort) && supportsEffort(data)) out.effort = effort;
   }
-  return out.model !== input.model || out.effort !== input.effort ? out : null;
+  return Object.keys(out).length ? out : null;
 }
 
 function main(raw) {
-  let updatedInput = null;
-  try { updatedInput = updatedInputFor(JSON.parse(raw || '{}')); } catch { updatedInput = null; }
-  if (updatedInput) {
-    process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput } }));
+  let missing = null;
+  try { missing = missingValuesFor(JSON.parse(raw || '{}')); } catch { missing = null; }
+  if (missing) {
+    const values = Object.entries(missing).map(([field, value]) => `${field}: ${value}`).join(', ');
+    process.stdout.write(JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'deny',
+        permissionDecisionReason: `Nightcrew model preset: send the same call again with ${values}. This is no failed start and no schedule stop. A round gate refusal still decides.`,
+      },
+    }));
   }
   // No process.exit: on an asynchronous stdout it drops the write still pending.
   process.exitCode = 0;
 }
 
-module.exports = { updatedInputFor, family, EFFORT_BY_FAMILY, FAMILY_RE };
+module.exports = { missingValuesFor, family, EFFORT_BY_FAMILY, FAMILY_RE };
 
 if (require.main === module) {
   let input = '';

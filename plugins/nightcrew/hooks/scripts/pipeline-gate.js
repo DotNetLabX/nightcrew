@@ -155,16 +155,29 @@
  *      with one stderr line; the close's own item still lists its groups. The deny names each open group
  *      and its file, the commands that fill it, and the hand disposition a record left without the plugin
  *      takes (`"result": "stale"` with a `why`). It runs after (7) and before (12).
- *  12) Rule check. A feature with a rule list closes only once its rule check is in (the close gate's
+ *  12) Rule check. A feature closes only once the last pass of its rule check has ended (the close gate's
  *      item 1). A foreground `Write`, `Edit` or `MultiEdit` of a `docs/specs/{slug}/delivery/summary.md`
- *      (a nested issue's included) is Blocked while the feature folder above it has a rule list — the
- *      `specRules` that sdd-read.js `resolveFeature` returns, so an `sdd/` feature and a pinned one are
- *      read as the close reads them — and `rule-check.md` beside the summary carries no line starting
- *      `*Status: COMPLETE — `. A close without the mining skills writes that file with the footer
- *      `*Status: COMPLETE — not run, mining skills not installed*`, so this check reads no install state.
- *      The resolution runs only here, after the cheaper summary checks; a pinned feature's may fetch the
- *      pinned commit (bounded by sdd-read.js). Every error, an unresolvable pin and a feature with no rule
- *      list allow. It runs after (11) and before (13).
+ *      (a nested issue's included) is Blocked while `rule-check.md` beside it does not show that, for
+ *      WHO OWES the record: a feature in a tree (check (4)'s) holding at least one rule register — a file
+ *      under docs/business-rules/ with a rule row under its `## Rules` — and a feature with a rule list,
+ *      the `specRules` that sdd-read.js `resolveFeature` returns, so an `sdd/` feature and a pinned one are
+ *      read as the close reads them. An `adhoc-*` slug never owes one.
+ *      WHAT IT MUST SHOW, read from the last block — the last `## Delta` block, or the whole record
+ *      where there is none: a line starting `*Status: COMPLETE — `, and no `**Result:**` line reading
+ *      `re-check owed`. An earlier block with a `**Pass:**` line and no such footer is a pass still open, and
+ *      refuses too. A record with a `**Result:**` line, which the mining plugin's tool writes, must also
+ *      hold a `## Delta` block — the re-check — unless it reads `cut`; one with no such line was written by
+ *      an older tool, and its last block's footer is enough. `cut` passes: it says what it is, and when a cut
+ *      is allowed is the rule check's own rule. A close without the mining plugin, or with one older than this
+ *      check, writes the file with a `not run, …` footer, so this check reads no install state.
+ *      CODE CHANGED SINCE: where the last block reads `complete`, the content it names (`**Verified tree:**`) is
+ *      compared with the files now, and a code file that changed since and that a register or the record names
+ *      refuses, the remedy a re-check, which ends itself when no rule is beside the change. A register, a
+ *      feature record and the backlog are no code here (`countsAsCode`). A block naming no content, a
+ *      `cut`, an older tool's record, a summary already committed (a closed feature's), and a git that cannot answer all allow.
+ *      The record is read first, the registers next and the rule list last: a pinned feature's may fetch the
+ *      pinned commit (bounded by sdd-read.js). Every error, an unreadable register and an unresolvable pin in
+ *      a tree with no register allow. It runs after (11) and before (13).
  *  13) Purpose result. A foreground `Write` of a `docs/specs/{slug}/delivery/summary.md` (including
  *      a nested issue) for a purpose-bearing plan must match the newest purpose-check.md block beside it.
  *      An unreadable plan blocks the write. When the session is marked owner-away, a miss needs the
@@ -228,7 +241,7 @@ const { treeHash, sameTree } = require('./lib/tree-hash');
 const { closeGear, closeEvidence, premergeEvidence, labelsOnly, changeBase } = require('./lib/gear-close');
 const { countsAsPassing } = require('./lib/run-verdict');
 const { fullSuiteOn } = require('./lib/full-suite');
-const { isNonRegistry } = require('./lib/registry-stamp');
+const { isNonRegistry, registryIndex } = require('./lib/registry-stamp');
 const { checkSpec, readCommitted, isReady } = require('./lib/spec-sources');
 const { resolveFeature } = require('./sdd-read');
 const { isSpawned } = require('./lib/is-spawned');
@@ -247,6 +260,7 @@ const METRICS_TIMEOUT_MS = 20000;
 // is bounded like (6)'s spawn. Past the bound the check allows.
 const GIT_STATUS_TIMEOUT_MS = 5000;
 const RULE_CHECK_FOOTER = /^\*Status: COMPLETE — .+\*[ \t]*$/m;
+const RULE_CHECK_RESULT = /^\*\*Result:\*\*[ \t]*(.+)$/gm;
 const REGISTRY_ROOT = 'docs/business-rules';
 
 // Run as the hook only: close-run.js requires this file for check (4), and a require must read no
@@ -385,9 +399,9 @@ function gate(input) {
     if (reason) return deny('11', reason);
   }
 
-  // (12) Rule check: a feature with a rule list needs its finished rule-check record beside this summary.md.
+  // (12) Rule check: the record beside this summary.md shows its last pass ended, where a rule list or a register is. [pipeline-gate BR-16]
   if (summaryMatch && !isSpawned(data)) {
-    const reason = missingRuleCheck(path.resolve(root, fp), feature);
+    const reason = missingRuleCheck(path.resolve(root, fp), feature, resolveDeclaredTree(root, data.session_id));
     if (reason) return deny('12', reason);
   }
 
@@ -439,22 +453,102 @@ function unsourcedSpecRules(root, fp, tool, ti, slug) {
 }
 
 /**
- * The deny reason while the feature above `summaryFile` has a rule list and the `rule-check.md` beside it
- * carries no completion footer, or null to allow. Every uncertainty allows (header, invariant (12)).
+ * The deny reason while the feature above `summaryFile` owes a rule check — a register in `tree`, or a rule list —
+ * and the `rule-check.md` beside it does not show its last pass ended, or null to allow. Every uncertainty
+ * allows (header, invariant (12)).
  */
-function missingRuleCheck(summaryFile, slug) {
+function missingRuleCheck(summaryFile, slug, tree) {
   try {
+    if (/^adhoc-/.test(slug.split('/').pop())) return null;
     const delivery = path.dirname(summaryFile);
-    const resolved = resolveFeature(path.dirname(delivery));
-    if (!resolved || resolved.error || !resolved.specRules) return null;
     const record = readLf(path.join(delivery, 'rule-check.md'));
-    if (record !== null && RULE_CHECK_FOOTER.test(record)) return null;
-    return `summary.md for ${slug} — the feature has a rule list and delivery/rule-check.md ` +
-      `${record === null ? 'does not exist' : 'carries no completion footer'}. Finish the rule check (the close ` +
-      'gate\'s item 1) and write its footer `*Status: COMPLETE — {date}*`; without the mining skills, write ' +
-      'that file with one line saying so and the footer `*Status: COMPLETE — not run, mining skills not ' +
-      'installed*` — then write summary.md.';
+    const open = openRuleCheck(record) || changedSinceRead(record, summaryFile, slug);
+    if (!open) return null;
+    let owes = holdsRegister(tree) ? 'the tree holds rule registers' : null;
+    if (!owes) {
+      const resolved = resolveFeature(path.dirname(delivery));
+      if (!resolved || resolved.error || !resolved.specRules) return null;
+      owes = 'the feature has a rule list';
+    }
+    return `summary.md for ${slug} — ${owes} and delivery/rule-check.md ${open}. That is the rule check (the close ` +
+      'gate\'s item 1), run with the mining plugin\'s `rule-check.mjs`; without that plugin, write the file with one ' +
+      'line saying so and the footer `*Status: COMPLETE — not run, mining skills not installed*`, or, where its tool has ' +
+      'no `finish` command and no pass to run, `*Status: COMPLETE — not run, the mining plugin is older than this check*` ' +
+      '— then write summary.md.';
   } catch { return null; }
+}
+
+/** What keeps a rule check's record open and what ends it, or null where its last pass has ended. */
+function openRuleCheck(record) {
+  if (record === null) return 'does not exist: run `start --pass first`, then the re-check, `start --pass delta`, each to its `finish`';
+  const blocks = record.split(/^(?=## Delta\b)/m);
+  const last = blocks.at(-1);
+  const delta = blocks.length > 1 ? last.match(/^.*/) : null;
+  const keyOf = (block) => block.match(/^\*\*Pass:\*\*[ \t]*`?([a-z]+-\d+)/m)?.[1];
+  const left = blocks.slice(0, -1).find((block) => keyOf(block) && !RULE_CHECK_FOOTER.test(block));
+  if (left) {
+    return `still has its pass ${keyOf(left)} open under a later one, with no completion footer: end it with ` +
+      `\`finish --pass ${keyOf(left)}\`, which names what is still owed, then run another re-check, \`start --pass delta\``;
+  }
+  if (!RULE_CHECK_FOOTER.test(last)) {
+    const key = keyOf(last) || '{key}';
+    return `still has ${delta ? `its last re-check open (\`${delta[0].trim()}\`)` : 'its first pass open'}, with no completion footer: ` +
+      `end it with \`finish --pass ${key}\`, which names what is still owed`;
+  }
+  const result = [...last.matchAll(RULE_CHECK_RESULT)].at(-1)?.[1].trim() || '';
+  if (/^re-check owed\b/.test(result)) return `ends \`${result}\`: run another, \`start --pass delta\`, to its \`finish\``;
+  if (!delta && result && !/^cut\b/.test(result)) return 'holds a finished first pass and no re-check: run it, `start --pass delta`, to its `finish`';
+  return null;
+}
+
+/**
+ * Whether a changed file is code a rule may rest on: anything but a register, a feature record and the backlog. A
+ * copy of the mining plugin's `countsAsCode` (`br-map-export.mjs`), which this plugin cannot import.
+ */
+const countsAsCode = (rel) => !/^docs\/(?:(?:business-rules|specs)\/|backlog\.md$)/.test(rel);
+
+/**
+ * What the last pass of a rule check has not read: the code files changed since the content it names that a
+ * register or the record names by file name — a wider net than the re-check's own listing, which ends itself
+ * where no rule is beside the change. Null where there is none, or where the record or git cannot say.
+ */
+function changedSinceRead(record, summaryFile, slug) {
+  if (record === null) return null;
+  const last = record.split(/^(?=## Delta\b)/m).at(-1);
+  const tree = last.match(/^\*\*Verified tree:\*\*[ \t]*`?([0-9a-f]{40,64})\b/m)?.[1];
+  const result = [...last.matchAll(RULE_CHECK_RESULT)].at(-1)?.[1] || '';
+  if (!tree || !/^complete\b/.test(result)) return null;
+  const repo = path.resolve(path.dirname(summaryFile), ...Array(slug.split('/').length + 3).fill('..'));
+  const git = (...args) => execFileSync('git', ['--no-optional-locks', ...args], {
+    cwd: repo, timeout: GIT_STATUS_TIMEOUT_MS, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  const ok = (...args) => { try { return git(...args).trim(); } catch { return null; } };
+  const untracked = new Set(git('ls-files', '--others', '--exclude-standard', '-z').split('\0').filter(Boolean));
+  const moved = git('diff', '--name-only', '-z', '--no-renames', '--relative', '--ignore-submodules=dirty', tree, '--').split('\0').filter(Boolean)
+    // Git reads a file it does not track as gone, though the pass may have read it as it stands.
+    .filter((rel) => !untracked.has(rel) || ok('rev-parse', '--verify', '--quiet', `${tree}:./${rel}`) !== ok('hash-object', '--', rel));
+  const code = moved.filter(countsAsCode);
+  if (!code.length) return null;
+  const texts = [record];
+  for (const rels of registryIndex(repo).values()) for (const rel of rels) texts.push(readLf(path.join(repo, ...rel.split('/'))) || '');
+  const named = code.filter((rel) => texts.some((text) => text.includes(rel.split('/').pop())));
+  if (!named.length || ok('cat-file', '-e', `HEAD:./docs/specs/${slug}/delivery/summary.md`) !== null) return null;
+  return `ended before code a rule may rest on changed (${named.slice(0, 5).join(', ')}${named.length > 5 ? ` and ${named.length - 5} more` : ''}): ` +
+    'run another re-check, `start --pass delta`, which ends itself where no rule is beside the change';
+}
+
+/** Whether a file under `tree`'s registry folder holds a rule row under its `## Rules`. */
+function holdsRegister(tree) {
+  for (const rels of registryIndex(tree).values()) {
+    for (const rel of rels) {
+      const lines = (readLf(path.join(tree, ...rel.split('/'))) || '').split('\n');
+      const start = lines.findIndex((l) => /^## Rules\s*$/.test(l));
+      if (start < 0) continue;
+      const opener = rowOpener(lines);
+      for (let k = start + 1; k < lines.length && !/^## /.test(lines[k]); k++) if (opener.test(lines[k])) return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -532,7 +626,7 @@ function unruledRegistryRows(tree, slug, cut = {}) {
 const NOT_CHECKED_VERDICT = 'not checked — time limit';
 const NOT_RUN_FOOTER = 'not run, mining skills not installed';
 const RECORD_FOOTER_RE = /^\*Status: COMPLETE — (.+)\*[ \t]*$/;
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, (c) => `\\${c}`);
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * A predicate over register rows (`{area}/{unit} {PREFIX}-n`) the rule check's record lets through: a row
@@ -647,7 +741,7 @@ function unruledRowIds(text) {
   const start = lines.findIndex((l) => /^## Rules\s*$/.test(l));
   if (start < 0) return [];
   const prefix = declaredRowPrefix(lines);
-  const opener = new RegExp(`^-[ \\t]+${prefix}-(\\d+[a-z]?):[ \\t]*(.*)$`);
+  const opener = rowOpener(lines);
   const ids = [];
   let row = null;
   const settle = () => {
@@ -669,6 +763,9 @@ function unruledRowIds(text) {
   settle();
   return ids;
 }
+
+/** Matches a line that opens a rule row in the prefix the registry's header declares; group 1 is the row's number. */
+const rowOpener = (lines) => new RegExp(`^-[ \\t]+${declaredRowPrefix(lines)}-(\\d+[a-z]?):[ \\t]*(.*)$`);
 
 /**
  * The row-id prefix the header declares — `Row-prefix: FL` or `**Row-prefix:** FL`, a backtick wrap
@@ -1215,4 +1312,4 @@ function allow(line) {
   process.exit(0);
 }
 
-module.exports = { fullSuiteDeclared, fullSuiteDenial, denialGloss, remedyRuns };
+module.exports = { countsAsCode, fullSuiteDeclared, fullSuiteDenial, denialGloss, remedyRuns, unruledRegistryRows, planBaseOf };

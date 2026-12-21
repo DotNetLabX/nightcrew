@@ -35,8 +35,8 @@ covering no step is Codex alone. Under a gear that adds a third reader, a review
 third slot reads the first review as its third reader and writes `review-third.md` (→ agents-workflow.md § Critic rounds). The dispatcher is whoever starts the code review — the team lead, or
 the standalone architect at the fast lane's review gate — and the same session dispatches a fix
 round's follow-up, and the round-less follow-up after a solo fix or a hand-up made once the first
-review started (its own round, never a fix cycle) — save one made for a red at the close's runs,
-which takes no follow-up review. Dispatch the two readers off the same implementation and feed neither the other's
+review started (its own round, never a fix cycle) — save one made for a red at the close's runs or for a
+`code wrong` rule with no round open, which takes no follow-up review. Dispatch the two readers off the same implementation and feed neither the other's
 findings: the independent reading is the point.
 
 **What the brief carries:** the plan path, `implementation.md` with its carry-over findings table
@@ -56,7 +56,7 @@ Review the implementation of {slug}. Review: {first | Re-review after fixes. Cyc
 Tree: {worktree path | session root}. Diff: the working tree against {base ref}.
 Plan: docs/specs/{slug}/delivery/plan.md. Implementation record: docs/specs/{slug}/delivery/implementation.md
 — confirm or refute each row of its Carry-Over Findings table.
-Registries and digests of the touched units: {list | none}.
+Registries and digests of the touched units: {list | none}. A registry row the change makes false is a finding and, beside it, a line of its own: Rule now false: {area}/{unit} {row id} — {why}
 Conventions: {docs/conventions/coding-conventions.md and every file it lists | none}. Read them: a change that goes against one is a finding.
 Default branch tip: {fetched commit SHA | fetch failed | local tip SHA or none in a repo without a remote}.
 Removal tags: follow the code-review search in the tag rule using the named tip and tags the diff changes or removes (→ kb-navigation.md § Parts being removed). Treat the scan as incomplete if the remote tip is missing or the named commit is unreachable. Plan Builds on rows: {rows and recorded answers from ## Decisions | none}. Follow the tags' pointers and read the current code. For each changed use of a tagged part, require a recorded owner keep on the row matching its step, part and removal id. Compare the use with the cheaper path described in that row and report any use without a matching keep or outside the approved path. For each disappearing tag, verify the removal feature removed the part, the tag moved with the part, or the decision was reversed on record. Report any failure of that check, any tag the removal feature leaves in place, and any scan still incomplete after the retry.

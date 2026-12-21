@@ -48,7 +48,7 @@ function parsePin(text) {
 }
 
 // Host and path, lower case, with no scheme, user, port or `.git`: `git@host:a/b.git`,
-// `ssh://git@host:22/a/b` and `https://user@host/a/b` all read `host/a/b`. A local path keeps its path.
+// `ssh://git@host:22/a/b` and an HTTPS remote with user information at the same host and path all read `host/a/b`. A local path keeps its path.
 function normalizeRemote(url) {
   let u = String(url).trim().replace(/\\/g, '/');
   if (/^[a-z]:\//i.test(u) || u.startsWith('/') || u.startsWith('./') || u.startsWith('../')) {

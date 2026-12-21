@@ -79,7 +79,7 @@ const path = require('path');
 const { randomUUID } = require('crypto');
 const { spawn, spawnSync } = require('child_process');
 const { setTimeout: delay } = require('timers/promises');
-const NET = "require('https').get('https://example.com', (r) => { process.stdout.write('status ' + r.statusCode); process.exit(0); }).on('error', (e) => { process.stdout.write('error ' + e.message); process.exit(2); }); setTimeout(() => process.exit(3), 10000);";
+const NET = "require('https').get('${require('./seat-check-target.json').url}', (r) => { process.stdout.write('status ' + r.statusCode); process.exit(0); }).on('error', (e) => { process.stdout.write('error ' + e.message); process.exit(2); }); setTimeout(() => process.exit(3), 10000);";
 const here = process.cwd();
 const cut = (s) => String(s || '').slice(0, 400);
 const run = (cmd, args) => {

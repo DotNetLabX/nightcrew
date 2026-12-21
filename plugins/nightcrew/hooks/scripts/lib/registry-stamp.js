@@ -96,4 +96,4 @@ function advisoryMessage(pairs) {
     `rows against the edited source and re-stamp last_verified, or flag an M3 re-mine. Advisory only.`;
 }
 
-module.exports = { staleRegistries, advisoryMessage, unitKey, isNonRegistry, REGISTRY_DIR, REGISTRY_PREFIX };
+module.exports = { staleRegistries, advisoryMessage, unitKey, isNonRegistry, registryIndex, REGISTRY_DIR, REGISTRY_PREFIX };

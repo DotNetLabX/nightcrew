@@ -84,7 +84,10 @@ each flag stays in that agent's own file.
   spawn a read-only `general-purpose` verifier over the edited source against those rows, on the
   `audit` job's model (→ pipeline-guardrails.md § Helper agents — model and type). If a
   subagent spawn is unavailable, do the re-check in-context and **disclose** that you did. Semantic
-  drift is flagged and fixed or escalated — **never silently absorbed, never a full re-mine.**
+  drift is flagged and fixed or escalated — **never silently absorbed, never a full re-mine.** Inside a
+  feature, a row the change makes false, where the new behaviour is the intended one, is reported on the line
+  `Rule now false: {area}/{unit} {row id} — {why}` in the role's own record; the feature's rule check
+  reads it (→ rule-check.md § A pass).
 - **Tests in the same pass, or an `M3 re-mine` flag.** Update the affected tests with the edit, or
   flag an **M3 re-mine** (M3 is the Evolve mode — a full re-mine of a unit that already has an
   attested golden set).
@@ -124,5 +127,6 @@ each flag stays in that agent's own file.
 The KB update and lint rules in this file govern `docs/kb/` only. Registries under
 `docs/business-rules/` are their own species (ADR-45) with their own lifecycle — **never hand-edit**
 them; their edit procedures are § Registry-Backed Edits, above (a re-mine, or the post-edit skeptic
-re-verify), and the architect's ruling on a row (`architect.md` § Ruling on a Rule) — and none of the
-KB update/lint rules apply to them.
+re-verify), the architect's ruling on a row (`architect.md` § Ruling on a Rule), and the rule check's
+`repoint`, which moves only a row's code pointer (→ rule-check.md § A pass) — and none of the KB
+update/lint rules apply to them.

@@ -41,21 +41,22 @@ replaces the whole shipped list for that job. Each entry names a model and effor
 consent-held entry appears under `ignored`. A replacement with no usable entries leaves the
 shipped list in force.
 
-**Who fills the model.** Under Speed the spawner carries the resolved slot (→ agents-workflow.md § Critic rounds). A reviewer or critic naming a model but passing no effort gets that model's review-list effort, then the effort row if the list has none. Under Standard a spawner passes the job's model (the helper rows below), and
-the `checker-effort.js` hook fills only the reader seats' effort, by the effort row; every other spawn
-is left as it is. Under Fable the same hook also fills every matched spawn whose seat the preset gives a
-model — a core agent, `Explore`, `general-purpose` and `Plan` — that names no model with that seat's
-model and effort; a spawn of such a seat that names its own model and no effort takes the effort row's
-value for that model. Another plugin's agent, whose seat the preset leaves to its agent file, is left as
-it is, whatever it names. The hook sees the agent type, never the job, so under Fable a site starting a
-helper job (→ § Helper agents — model and type) passes nothing only where the job resolves to the
-preset's own value for its spawn's type — a `discovery` job on `Explore`, a `general` job on
-`general-purpose` — and the hook fills that model and effort. Otherwise the site passes the job's
-model: with the preset's effort for the job where the model is the preset's own (an `audit` job's),
-and with no effort where an owner direction or the repo's `jobs` entry names it, so the hook fills the
-effort row's value for that model. A spawn's own `model` or `effort` is never replaced. A session the owner opens with a persona is no
-started agent: it runs on the model and effort the owner picked, and the agent files keep their own
-`model:`.
+**Who fills the model.** Under Speed the spawner carries the resolved slot (→ agents-workflow.md § Critic rounds).
+A reviewer or critic naming a model but passing no effort takes that model's review-list effort, then
+the effort row if the list has none. Under Standard the spawner passes the job's model (the helper rows
+below), and the `checker-effort.js` hook sends back only readers missing their effort. Under Fable the
+hook sends back every matched spawn whose seat the preset gives a model — a core agent, `Explore`,
+`general-purpose` or `Plan` — that omits its model or effort, naming the seat's missing values. A spawn
+naming its own model takes the effort row's value when effort is missing. The spawner sends the same
+call again with the values named in the reason and may reuse those values for that seat in the session.
+It may leave out what it would otherwise leave out. Another plugin's agent keeps its agent file's
+settings. The hook sees the agent type, never the job, so under Fable a helper job passes nothing only
+where its job resolves to the preset's values for that type — discovery on `Explore`, general on
+`general-purpose` (→ § Helper agents — model and type). Otherwise the site passes the job's model:
+with its preset effort where the model is the preset's own (an audit job's), or without effort where
+an owner direction or repo `jobs` entry names the model. The send-back names any missing effort from
+the row. A spawn's own `model` or `effort` is never questioned. A session the owner opens with a
+persona runs on the model and effort the owner picked, and the agent files keep their own `model:`.
 
 The **Need** column scores how much a better model changes the result of the seat's work, 1 to 10, and
 **Why** names that work; a change to a seat's model starts there.
@@ -113,14 +114,14 @@ A null `model` means the family is unavailable.
   models and efforts (→ agents-workflow.md § Critic rounds).
 - **The effort row** is the effort at the critic and reviewer seats under Standard, and under Fable
   at every spawn that names its own model where the preset gives its seat a model
-  (→ § Effort by model at the checker seats); a seat the hook fills under Fable takes its own row's
+  (→ § Effort by model at the checker seats); a seat whose missing model the hook names under Fable takes its own row's
   effort. Under a gear, the gear's checker effort replaces it for Standard's second-reader family only.
 - **The model families** the presets know are Fable, Opus and Sonnet, which may check work, and
   Haiku, which never checks. The config advisor ranks them Fable, Opus, Sonnet, and its default
   `modelRanking` is that order. The never-suggested row is about the advisor's checker suggestion
   only: under Fable, Sonnet still runs the helpers and the refused-start reader below.
 
-**A refused start.** Claude Code leaves a usage-limit or billing refusal to the spawner. A refused
+**A refused start.** A model or effort send-back is corrected and sent again, with no family dropped or fallback started. A round gate refusal on the same call decides. Claude Code leaves a usage-limit or billing refusal to the spawner. A refused
 review reader under Speed drops its family for that review. Resolve again with all drops, reusing
 readers already run (→ agents-workflow.md § Critic rounds). In the pair-based presets, a spawn on Fable that ends on a usage-limit, billing or model-unavailable error before it hands
 back is started again once: a planner or the `audit` helper with `model` set by name to its Standard
@@ -326,9 +327,9 @@ the job helper or the coordinator's rules.
 ## Effort by model at the checker seats
 
 The critic and reviewer seats take their reasoning effort from the model in the seat, by the effort
-row of the preset in force (→ § Model presets); under a preset whose hook fills every matched spawn,
+row of the preset in force (→ § Model presets); under a preset covering every matched spawn,
 the same row also sets the effort of a spawn that names its own model and no effort, where the preset
-gives that spawn's seat a model — never another plugin's agent — while a seat the hook fills takes its
+gives that spawn's seat a model — never another plugin's agent — while a seat whose missing model the hook names takes its
 own row's effort.
 
 - **Who:** every `nc:critic` and `nc:reviewer` spawn — the primary, the second reader, the
@@ -340,13 +341,13 @@ own row's effort.
   level, an owner-directed effort. A per-agent `effort` entry in `.claude/nightcrew-agents.json` stays a
   dispatch-prompt line and does not count as a spawn's own effort.
 - **Codex effort** follows the job helper's effort order, including the selected model's list entry under Speed (→ codex-dispatch.md § Critic seat).
-- **Applied by a hook:** the `checker-effort.js` hook fills the spawn's `effort` from the row when
-  the call passes none — the spawner writes nothing. Where the hook cannot run (an error, a Claude
-  Code older than 2.1.292), the agent file's `effort` applies. The hook assumes this plugin's
-  `critic` and `reviewer` agent files: a consuming repo's same-named project agent, or a subagent
-  model the environment forces, is not detected.
+- **Applied by a hook:** the `checker-effort.js` hook names the missing effort from the row and
+  the spawner sends the same call again with it. An error, an effort the tool cannot take, or a
+  session recorded on Claude Code older than 2.1.292 leaves the agent file's effort in force.
+  The hook assumes this plugin's `critic` and `reviewer` agent files: a consuming repo's
+  same-named project agent, or a subagent model the environment forces, is not detected.
 - **Under a gear:** on the Standard preset, a seat on its second-reader family takes the gear's
-  checker effort (`gear.js value --setting 5`) in place of the row, filled by the same hook from the
+  checker effort (`gear.js value --setting 5`) in place of the row, named by the same hook from the
   spawning session's gear context — a spec review's gear before the plan included
   (→ agents-workflow.md § Gears). `as today`, no gear, every other family, every other preset, and a
   learner or solo session keep the row. A repo has no other override: a per-agent `effort` entry still
@@ -378,8 +379,8 @@ On the light lane every checker runs one effort level below its baseline (→ ar
   changes effort, and the seat's lowered level travels with whichever model the reader-pair list or a
   pairing ask puts in it.
 - **Under a gear:** an effort the gear names — a seat's checker effort under Standard, or Codex's — is never
-  stepped down: the spawner passes no effort and the hook, or the Codex job helper, fills the gear's
-  value; under `fast`, Codex runs at the repo's `codex.effort`, else at its own default. A setting
+  stepped down: the Claude spawner may omit effort and send the call again with the gear's value
+  named by the hook; the Codex job helper applies the gear's value; under `fast`, Codex runs at the repo's `codex.effort`, else at its own default. A setting
   reading `as today`, and every other seat, takes the step down above.
 
 ## Pipeline role ownership

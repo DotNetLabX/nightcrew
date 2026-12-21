@@ -27,7 +27,7 @@ function readCodexQuestion(env = process.env) {
   return { sentence, yes: labels[0], no: labels[1], disclosure: paragraph.join('\n').trim(), thisRun };
 }
 
-const normalize = (text) => String(text ?? '').replace(/[*_]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
+const normalize = (text) => String(text ?? '').replace(/[*_]/g, '').trim().replace(/\s+/g, ' ').replace(/ +\?/g, '?').toLowerCase();
 
 function matchingQuestions(questions, question) {
   return Array.isArray(questions) ? questions.filter((q) => normalize(q?.question).includes(normalize(question.sentence))) : [];

@@ -42,6 +42,7 @@ verify it exists on a Fast run, so it is required there and absent everywhere el
 **Test problem:** {test or build} — {the error | over the speed-up line} — {fixed, green on attempt 2 | fixed, not re-run | not fixed — tried: {what}}; one line per problem a step run showed, written even when attempt 2 is green, else omit the line
 **Unfinished:** {files | build} — attempt {1|2} cut at {limit} s, or {test} timed out; only for a cut step run or a timed-out test — never a `Test problem:` line for it as well — else omit the line; one line per cut run
 **Bug found:** {the symptom} — {the failing test or record} — {where it was}; only when this step met a bug it did not cause, else omit the line; one line per occurrence, so a block may carry several
+**Rule now false:** {area}/{unit} {row id} — {why}; an approved register row this step made false because the plan wants the new behaviour, one line per row, else omit the line; the rule check reads it in this form
 **Risk raised:** {why} — light lane only: where this step turned out riskier than its plan line says, else omit the line
 **Step done:** {n} — written only by a seat job running on Codex, as the last line of each step it finished; the Codex job helper reads it and no other reader does
 
@@ -175,7 +176,7 @@ changes only what the next developer reads.
 ## Solo Fixes
 
 A solo spawned inside a feature's run — for a red run on the handover ladder (the handover's tied run, or a run at close), for a red full run after the merge (where `features.fullSuite` is on), for a merge-in conflict at close, for a bug a developer met and did
-not cause, or after the closing commit for the timed-out tests the change did not touch — records its work here, never in a step block. The section sits **immediately after the
+not cause, for a rule ruled `code wrong` with no fix round open, or after the closing commit for the timed-out tests the change did not touch — records its work here, never in a step block. The section sits **immediately after the
 head, before the first step block**: a developer's step blocks are appended at the end of the file,
 so they never land after it, mid-build or at close. The first solo creates the section; each later
 solo inserts its block inside it, after the last solo block. Solo appends its own model id to the
@@ -185,7 +186,7 @@ solo inserts its block inside it, after the last solo block. Solo appends its ow
 ## Solo Fixes
 
 ### Solo fix {n} — {date}
-**Failure:** the failing test or record, the developer's `Bug found:` line, or the timed-out tests, as given
+**Failure:** the failing test or record, the developer's `Bug found:` line, the rule and its ruling, or the timed-out tests, as given
 **Cause:** what made it fail
 **Approach:** what it will change — written before the first edit
 **Files:** `full/path/to/File` — what changed; one line per file

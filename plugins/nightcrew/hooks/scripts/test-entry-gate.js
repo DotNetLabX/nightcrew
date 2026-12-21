@@ -320,7 +320,7 @@ function laterRuns(lines, at, name) {
   return lines.slice(at + 1).some((l) => PS_RUNS_TEXT.test(l) && mention.test(l));
 }
 const ASSIGNED_HERE_STRING = new RegExp(`^\\s*(\\$[\\w:]+)\\s*=\\s*${HERE_STRING_WORD}`, 'i');
-const ASSIGNED_STRING = /^\s*(\$[\w:]+)\s*=\s*(["'])(.*)\2\s*;?\s*$/;
+const ASSIGNED_STRING = /^\s*(\$[\w:]+)\s*=\s*(?:"(.*)"|'(.*)')\s*;?\s*$/;
 
 // The PowerShell text a command runs as code beside its lines: a here-string on a line that runs text as code, and a
 // here-string or a quoted string assigned to a variable a later line runs as code; by the line each stands on.
@@ -332,7 +332,7 @@ function psCodeText(lines, hereStrings) {
   }
   lines.forEach((line, at) => {
     const m = ASSIGNED_STRING.exec(line);
-    if (m && laterRuns(lines, at, m[1])) out.push({ at, text: m[3] });
+    if (m && laterRuns(lines, at, m[1])) out.push({ at, text: m[2] ?? m[3] });
   });
   return out;
 }
@@ -557,8 +557,21 @@ function pipedScripts(text) {
     if (!reader) return [];
     const said = left.slice(1).filter((w) => !/^-[A-Za-z]+$/.test(w)).join(' ');
     const escapes = exeName(left[0]) === 'printf' || left.includes('-e');
-    return [{ script: `${exeName(left[0])} into ${exeName(right[0])}`, dirs: [], text: escapes ? said.replace(/\\n/g, '\n') : said, code: reader === 'code' }];
+    return [{ script: `${exeName(left[0])} into ${exeName(right[0])}`, dirs: [], text: escapes ? escapedLineEnds(said) : said, code: reader === 'code' }];
   }));
+}
+
+function escapedLineEnds(text) {
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '\\' && text[i + 1] === 'n') {
+      out += '\n';
+      i++;
+    } else {
+      out += text[i];
+    }
+  }
+  return out;
 }
 
 // Each pipeline of a text as its stages: split at `|` outside quotes; `||`, `;`, `&` and a line end close one.
